@@ -13,7 +13,7 @@ export default function ScanInput({ onLoadComponents, onAppendComponent }) {
     serverUrl: import.meta.env.DEV ? "http://localhost:9002" : "https://sonarcloud.io",
     projectKey: "",
     token: "",
-    useProxy: import.meta.env.DEV,
+    useProxy: true,
   });
 
   // Manual single-component form state

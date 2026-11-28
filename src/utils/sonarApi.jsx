@@ -8,9 +8,7 @@ export async function fetchFromSonarQube({
   projectKey,
   token,
   useProxy = true,
-  
 }) {
-  
   const cleanKey = projectKey?.trim();
   if (!cleanKey) {
     throw new Error("Veuillez saisir la clé du projet SonarQube (Project Key).");
@@ -49,10 +47,13 @@ export async function fetchFromSonarQube({
         method: "GET",
         headers,
       });
-    } catch {
-      throw new Error(
-        "Impossible de joindre SonarQube. Vérifiez que le serveur est démarré et que le proxy Vite est actif."
-      );
+    } catch (err) {
+      if (err.name === "TypeError") {
+        throw new Error(
+          "Impossible de joindre SonarQube. Vérifiez que le serveur est démarré et que le proxy est actif."
+        );
+      }
+      throw err;
     }
 
     if (response.status === 401 || response.status === 403) {
