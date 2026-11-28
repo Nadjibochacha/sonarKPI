@@ -11,8 +11,10 @@ export default defineConfig({
   server: {
     proxy: {
       "/sonar-api": {
-        target: "http://localhost:9002",
+        target: "http://localhost:9001",
         changeOrigin: true,
+        secure: false,
+        router: (req) => req.headers["x-sonar-target"] || "http://localhost:9001",
         rewrite: (path) => path.replace(/^\/sonar-api/, "/api"),
       },
     },

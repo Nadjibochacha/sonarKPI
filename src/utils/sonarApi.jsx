@@ -27,9 +27,6 @@ export async function fetchFromSonarQube({
   if (useProxy) {
     headers["X-Sonar-Target"] = serverUrl.trim().replace(/\/+$/, "");
   }
-  if (token?.trim()) {
-    headers.Authorization = `Basic ${btoa(`${token.trim()}:`)}`;
-  }
 
   const allRawComponents = [];
   let page = 1;
