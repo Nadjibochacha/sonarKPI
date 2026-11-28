@@ -1,8 +1,8 @@
-# SonarQube KPI Triage Dashboard (TP 1.3 — MEL)
+# SonarQube KPI Triage Dashboard 
 
 An interactive **React + Pure JavaScript** decision-support dashboard designed to automate the multi-criteria sorting, thresholding, and KPI classification of static code analysis reports exported from **SonarQube**.
 
-Built for **TP 1.3 (*Automatisation du Tri et du Seuillage des Métriques de Code*)** in the **Maintenance et Évolution du Logiciel (MEL)** module (Master 2 ILSI, Université Abdelhamid Mehri Constantine 2).
+
 
 ---
 
