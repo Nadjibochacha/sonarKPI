@@ -8,4 +8,13 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  server: {
+    proxy: {
+      "/sonar-api": {
+        target: "http://localhost:9002",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/sonar-api/, "/api"),
+      },
+    },
+  }
 })

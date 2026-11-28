@@ -1,10 +1,22 @@
 import { useState } from "react";
 import { normalizeScanData } from "../utils/sonarTriage";
+import { fetchFromSonarQube } from "../utils/sonarApi";
 
 export default function ScanInput({ onLoadComponents, onAppendComponent }) {
-  const [tab, setTab] = useState("file");
+  const [tab, setTab] = useState("sonar");
   const [jsonText, setJsonText] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  // Direct SonarQube API form state
+  const [sonarForm, setSonarForm] = useState({
+    serverUrl: "http://localhost:9002",
+    projectKey: "",
+    token: "",
+    useProxy: true,
+  });
+
+  // Manual single-component form state
   const [manual, setManual] = useState({
     composant: "",
     vulnerabilites: 0,
@@ -13,6 +25,20 @@ export default function ScanInput({ onLoadComponents, onAppendComponent }) {
     coverage: 0,
     code_smells: 0,
   });
+
+  const handleSonarFetch = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const { projectName, components } = await fetchFromSonarQube(sonarForm);
+      onLoadComponents(components, projectName);
+    } catch (err) {
+      setError(err.message || "Échec de la récupération depuis SonarQube.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0];
@@ -23,7 +49,8 @@ export default function ScanInput({ onLoadComponents, onAppendComponent }) {
     reader.onload = (event) => {
       try {
         const parsed = JSON.parse(event.target.result);
-        onLoadComponents(normalizeScanData(parsed));
+        const baseName = file.name.replace(/\.json$/i, "");
+        onLoadComponents(normalizeScanData(parsed), baseName);
       } catch (err) {
         setError(err.message || "Impossible de lire le fichier JSON.");
       }
@@ -37,7 +64,7 @@ export default function ScanInput({ onLoadComponents, onAppendComponent }) {
     setError("");
     try {
       const parsed = JSON.parse(jsonText);
-      onLoadComponents(normalizeScanData(parsed));
+      onLoadComponents(normalizeScanData(parsed), "Import JSON Manuel");
       setJsonText("");
     } catch (err) {
       setError(err.message || "JSON invalide.");
@@ -80,21 +107,94 @@ export default function ScanInput({ onLoadComponents, onAppendComponent }) {
   return (
     <section className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
       <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-4 mb-5">
+        <button type="button" className={tabClass("sonar")} onClick={() => setTab("sonar")}>
+          1. SonarQube API (Direct)
+        </button>
         <button type="button" className={tabClass("file")} onClick={() => setTab("file")}>
-          1. Importer un fichier (.json)
+          2. Importer un fichier (.json)
         </button>
         <button type="button" className={tabClass("paste")} onClick={() => setTab("paste")}>
-          2. Coller du JSON
+          3. Coller du JSON
         </button>
         <button type="button" className={tabClass("manual")} onClick={() => setTab("manual")}>
-          3. Ajouter un composant
+          4. Ajouter un composant
         </button>
       </div>
+
+      {tab === "sonar" && (
+        <form onSubmit={handleSonarFetch} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                URL Serveur SonarQube
+              </label>
+              <input
+                type="url"
+                required
+                placeholder="http://localhost:9002"
+                value={sonarForm.serverUrl}
+                onChange={(e) => setSonarForm({ ...sonarForm, serverUrl: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Clé du Projet (Project Key)
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="ex: JeuMines ou online_mines"
+                value={sonarForm.projectKey}
+                onChange={(e) => setSonarForm({ ...sonarForm, projectKey: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Token SonarQube (sqp_...)
+              </label>
+              <input
+                type="password"
+                placeholder="sqp_xxxxxxxxxxxxxxxx"
+                value={sonarForm.token}
+                onChange={(e) => setSonarForm({ ...sonarForm, token: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            {/* <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={sonarForm.useProxy}
+                onChange={(e) => setSonarForm({ ...sonarForm, useProxy: e.target.checked })}
+                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              Utiliser le proxy local Vite (<code className="font-mono">/sonar-api</code>) pour éviter les blocages CORS
+            </label> */}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition cursor-pointer"
+            >
+              {loading ? "Importation en cours..." : "Importer depuis SonarQube"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {tab === "file" && (
         <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-indigo-500 hover:bg-indigo-50/40 transition cursor-pointer">
           <span className="text-sm font-semibold text-slate-700">
             Cliquez pour sélectionner le rapport JSON SonarQube de votre projet
+          </span>
+          <span className="text-xs text-slate-500 mt-1">
+            Formats supportés : tableau TP 1.3 ou export API /api/measures/component_tree
           </span>
           <input
             type="file"
