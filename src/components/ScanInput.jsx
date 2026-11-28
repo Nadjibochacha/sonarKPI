@@ -10,10 +10,10 @@ export default function ScanInput({ onLoadComponents, onAppendComponent }) {
 
   // Direct SonarQube API form state
   const [sonarForm, setSonarForm] = useState({
-    serverUrl: "http://localhost:9002",
+    serverUrl: import.meta.env.DEV ? "http://localhost:9002" : "https://sonarcloud.io",
     projectKey: "",
     token: "",
-    useProxy: true,
+    useProxy: import.meta.env.DEV,
   });
 
   // Manual single-component form state

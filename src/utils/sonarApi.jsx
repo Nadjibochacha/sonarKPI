@@ -4,11 +4,13 @@ import { normalizeScanData } from "./sonarTriage";
  * Fetches file-level metrics directly from a SonarQube server after a scan.
  */
 export async function fetchFromSonarQube({
-  serverUrl = "http://localhost:9001",
+  serverUrl = "http://localhost:9002",
   projectKey,
   token,
   useProxy = true,
+  
 }) {
+  
   const cleanKey = projectKey?.trim();
   if (!cleanKey) {
     throw new Error("Veuillez saisir la clé du projet SonarQube (Project Key).");
@@ -19,6 +21,12 @@ export async function fetchFromSonarQube({
     : `${serverUrl.trim().replace(/\/+$/, "")}/api`;
 
   const headers = { Accept: "application/json" };
+  if (token?.trim()) {
+    headers.Authorization = `Basic ${btoa(`${token.trim()}:`)}`;
+  }
+  if (useProxy) {
+    headers["X-Sonar-Target"] = serverUrl.trim().replace(/\/+$/, "");
+  }
   if (token?.trim()) {
     headers.Authorization = `Basic ${btoa(`${token.trim()}:`)}`;
   }
